@@ -1,0 +1,48 @@
+# Rami pochi e corti, come in takit-stack: un ramo serve a un lavoro non finito; quando il lavoro e' in main il ramo
+# non serve piu', e se resta fa credere che ci sia qualcosa in sospeso. Da una sessione di Claude un ramo non si puo'
+# cancellare: lo fa questo, a ogni arrivo in main e ogni notte.
+#
+# Toglie un ramo quando tutto quello che ha e' gia' in main (il suo ultimo commit e' nella storia di main) e quel
+# commit ha piu' di dodici ore: un ramo appena aperto, ancora senza lavoro suo, non si tocca. main non si tocca mai.
+# Un ramo tolto per sbaglio si riapre spingendolo di nuovo: i commit non si perdono.
+name: Rami già entrati in main
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  togli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Toglie i rami il cui lavoro è già in main
+        run: |
+          set -u
+          git fetch -q --prune origin '+refs/heads/*:refs/remotes/origin/*'
+          adesso=$(date +%s)
+          tolti=0
+          for ramo in $(git for-each-ref --format='%(refname:short)' refs/remotes/origin | sed 's|^origin/||'); do
+            case "$ramo" in main|HEAD|origin) continue ;; esac
+            punta=$(git rev-parse "origin/$ramo")
+            if ! git merge-base --is-ancestor "$punta" origin/main; then
+              echo "resta $ramo: ha $(git rev-list --count "origin/main..$punta") commit che in main non ci sono"
+              continue
+            fi
+            eta=$(( adesso - $(git log -1 --format=%ct "$punta") ))
+            if [ "$eta" -le 43200 ]; then
+              echo "resta $ramo: in main, ma di meno di dodici ore fa"
+              continue
+            fi
+            if git push -q origin --delete "$ramo"; then echo "tolto $ramo: tutto in main"; tolti=$(( tolti + 1 ))
+            else echo "::warning::impossibile togliere $ramo"; fi
+          done
+          echo "Rami tolti: $tolti"
