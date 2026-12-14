@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>APRS</title>
+<link rel="icon" href="/icona.svg">
+<link rel="stylesheet" href="/pagina.css">
+<link rel="stylesheet" href="/aspetto.css">
+<script src="/pagina.js" defer></script>
+</head>
+<body>
+
+<section id="accesso" class="accesso" hidden>
+  <form id="modulo-accesso" class="carta" autocomplete="on">
+    <img src="/icona.svg" alt="" class="segno">
+    <h1>APRS</h1>
+    <p class="tenue">Pagina di gestione di aprs2tak. Inserire la password scelta all'installazione.</p>
+    <label for="password-accesso">Password</label>
+    <input id="password-accesso" name="password" type="password" autocomplete="current-password" required>
+    <button type="submit" class="principale">Accedi</button>
+    <p id="errore-accesso" class="errore" role="alert"></p>
+  </form>
+</section>
+
+<main id="principale" hidden>
+  <header class="testata">
+    <img src="/icona.svg" alt="" class="segno">
+    <div class="dentro">
+      <div class="titolo-riga">
+        <h1>APRS</h1>
+        <span id="stato-generale" class="pillola"><span class="spia"></span><span class="testo"></span></span>
+      </div>
+      <p>Le posizioni delle stazioni APRS delle organizzazioni, ciascuna nel proprio canale della mappa TAK. Solo
+        ricezione da APRS-IS: nulla viene trasmesso verso la rete APRS.</p>
+    </div>
+  </header>
+
+  <section id="problemi" class="problemi" aria-live="polite"></section>
+
+  <section class="carta misure" id="collegamenti" aria-label="Collegamenti"></section>
+
+  <section class="sezione">
+    <div class="titolo-sezione">
+      <h2>Organizzazioni</h2>
+      <button type="button" id="aggiungi" class="principale">Aggiungi un'organizzazione</button>
+    </div>
+    <div id="organizzazioni" class="organizzazioni"></div>
+  </section>
+
+  <section class="sezione" id="sezione-lavori" hidden>
+    <h2>Operazioni recenti</h2>
+    <div id="lavori" class="carta elenco-lavori"></div>
+  </section>
+
+  <section class="sezione">
+    <h2>Impostazioni</h2>
+    <div class="carta impostazioni">
+      <details id="imp-versione">
+        <summary>Versione e aggiornamenti</summary>
+        <div class="dentro-dettagli" id="versione"></div>
+      </details>
+      <details>
+        <summary>APRS-IS</summary>
+        <form id="modulo-aprsis" class="dentro-dettagli griglia-campi">
+          <p class="nota">Il server da cui si ricevono i pacchetti APRS, in sola lettura. Quello predefinito è un gruppo
+            di server europei della rete APRS-IS, che ha le stazioni di tutto il mondo: arrivano solo i nominativi e le
+            zone delle organizzazioni. Il nome di accesso identifica questo programma sulla rete e non richiede una
+            licenza: deve essere diverso da quello di ogni altro programma collegato e dal nominativo di ogni stazione.
+            Quello scelto all'installazione lo è.</p>
+          <label>Server <input name="server" required autocomplete="off" spellcheck="false"></label>
+          <label>Porta <input name="porta" type="number" min="1" max="65535" required></label>
+          <label>Nome di accesso <input name="nominativo" required autocomplete="off" spellcheck="false"></label>
+          <div class="pulsanti"><button type="submit">Salva APRS-IS</button></div>
+        </form>
+      </details>
+      <details id="imp-tak" hidden>
+        <summary>TAK Server</summary>
+        <form id="modulo-tak" class="dentro-dettagli griglia-campi">
+          <p class="nota">L'indirizzo a cui si collegano i certificati delle organizzazioni. Con un pacchetto dati del
+            TAK Server viene compilato automaticamente al primo caricamento.</p>
+          <label>Indirizzo <input name="server" autocomplete="off" spellcheck="false" placeholder="tak.esempio.org"></label>
+          <label>Porta <input name="porta" type="number" min="1" max="65535" required></label>
+          <div class="pulsanti"><button type="submit">Salva il TAK Server</button></div>
+        </form>
+      </details>
+      <details id="imp-certificati" hidden>
+        <summary>Certificati delle organizzazioni</summary>
+        <div class="dentro-dettagli">
+          <p class="nota">Nello stack takit i certificati li crea la console: uno per organizzazione, che scrive solo
+            nel suo canale. Vengono creati automaticamente quando si aggiunge un'organizzazione o se ne cambia il
+            canale. Il pulsante ripete l'operazione, per esempio dopo un ripristino.</p>
+          <div class="pulsanti"><button type="button" id="aggiorna-certificati">Aggiorna i certificati</button></div>
+        </div>
+      </details>
+      <details id="imp-posta" hidden>
+        <summary>Avvisi email</summary>
+        <form id="modulo-posta" class="dentro-dettagli griglia-campi">
+          <p class="nota">Facoltativi. Un'email quando un collegamento è fermo da più di quindici minuti o un
+            certificato è scaduto, e una quando torna a funzionare. Per rimuovere la posta lasciare vuoto il server.</p>
+          <label>Server <input name="server" autocomplete="off" spellcheck="false" placeholder="smtp.esempio.org"></label>
+          <label>Porta <input name="porta" type="number" min="1" max="65535" placeholder="587"></label>
+          <label>Sicurezza
+            <select name="sicurezza"><option value="starttls">STARTTLS (porta 587)</option><option value="ssl">SSL (porta 465)</option></select>
+          </label>
+          <label>Nome utente <input name="utente" autocomplete="off" spellcheck="false"></label>
+          <label>Password <input name="password" type="password" autocomplete="new-password" placeholder="invariata"></label>
+          <label>Mittente <input name="mittente" type="email" autocomplete="off"></label>
+          <label class="larga">Destinatari <input name="destinatari" autocomplete="off" placeholder="indirizzi separati da una virgola"></label>
+          <div class="pulsanti"><button type="submit">Salva la posta</button><button type="button" id="prova-posta">Invia un'email di prova</button></div>
+        </form>
+      </details>
+      <details id="imp-password" hidden>
+        <summary>Password della pagina</summary>
+        <form id="modulo-password" class="dentro-dettagli griglia-campi">
+          <label>Password attuale <input name="attuale" type="password" autocomplete="current-password" required></label>
+          <label>Password nuova <input name="nuova" type="password" autocomplete="new-password" minlength="12" required></label>
+          <label>Password nuova, di nuovo <input name="ripetuta" type="password" autocomplete="new-password" minlength="12" required></label>
+          <div class="pulsanti"><button type="submit">Cambia la password</button></div>
+        </form>
+      </details>
+    </div>
+  </section>
+
+  <footer class="piede">
+    <span id="piede-versione"></span>
+    <a id="piede-sorgente" href="https://github.com/andrealorenzofiorini/aprs2tak" rel="noopener noreferrer" target="_blank">Sorgente (AGPL-3.0)</a>
+    <span id="piede-utente"></span>
+    <button type="button" id="esci" class="collegamento" hidden>Esci</button>
+  </footer>
+</main>
+
+<dialog id="finestra-organizzazione" aria-labelledby="titolo-organizzazione">
+  <form id="modulo-organizzazione" method="dialog">
+    <h2 id="titolo-organizzazione">Organizzazione</h2>
+    <input type="hidden" name="id">
+    <label>Nome <input name="nome" required maxlength="40" autocomplete="off"></label>
+    <div class="campo">
+      <label for="canale-scelta">Canale TAK</label>
+      <select id="canale-scelta" hidden></select>
+      <input id="canale-scritto" name="canale" maxlength="63" autocomplete="off" spellcheck="false">
+      <p class="aiuto" id="aiuto-canale"></p>
+    </div>
+    <div class="campo">
+      <label for="nominativi">Nominativi</label>
+      <textarea id="nominativi" name="nominativi" rows="8" spellcheck="false" autocapitalize="characters" required></textarea>
+      <p class="aiuto">Un nominativo per riga, come lo trasmette la radio, seguito eventualmente dal nome da mostrare
+        sulla mappa: <code>IZ2ABC-9 Mario Rossi</code>. Senza SSID vale solo la stazione senza SSID; con un asterisco in
+        fondo tutte le stazioni del nominativo: <code>IZ2ABC*</code>.</p>
+    </div>
+    <fieldset class="campo">
+      <legend>Zona (facoltativa)</legend>
+      <p class="aiuto">Solo le posizioni entro il raggio indicato arrivano sulla mappa. Vuota: tutte.</p>
+      <div class="tre">
+        <label>Latitudine <input name="zona_lat" inputmode="decimal" placeholder="45.82"></label>
+        <label>Longitudine <input name="zona_lon" inputmode="decimal" placeholder="8.83"></label>
+        <label>Raggio (km) <input name="zona_raggio" inputmode="decimal" placeholder="60"></label>
+      </div>
+    </fieldset>
+    <div class="due">
+      <label>Aspetto sulla mappa <select name="tipo" id="tipo-mappa"></select></label>
+      <label>Minuti sulla mappa <input name="durata_min" type="number" min="1" max="1440" required></label>
+    </div>
+    <label class="spunta"><input type="checkbox" name="oggetti"> Anche gli oggetti inseriti dalle stazioni (segnaposti APRS)</label>
+    <label class="spunta"><input type="checkbox" name="attiva"> Attiva</label>
+    <p class="errore" id="errore-organizzazione" role="alert"></p>
+    <div class="pulsanti">
+      <button type="button" class="annulla">Annulla</button>
+      <button type="submit" class="principale">Salva</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="finestra-certificato" aria-labelledby="titolo-certificato">
+  <form id="modulo-certificato" method="dialog">
+    <h2 id="titolo-certificato">Certificato</h2>
+    <input type="hidden" name="id">
+    <p class="nota">Il certificato con cui l'organizzazione scrive nel suo canale, creato sul TAK Server. Si accettano il
+      pacchetto dati del TAK Server (.zip), un file .p12 o .pfx con dentro anche l'autorità del server, oppure un .pem con
+      certificato, chiave e autorità.</p>
+    <label>File <input name="file" type="file" accept=".zip,.p12,.pfx,.pem" required></label>
+    <label>Password del file <input name="password" type="password" autocomplete="off"></label>
+    <p class="errore" id="errore-certificato" role="alert"></p>
+    <div class="pulsanti">
+      <button type="button" class="annulla">Annulla</button>
+      <button type="submit" class="principale">Carica il certificato</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="finestra-conferma" aria-labelledby="titolo-conferma">
+  <form method="dialog">
+    <h2 id="titolo-conferma"></h2>
+    <p id="testo-conferma"></p>
+    <div class="pulsanti">
+      <button type="button" class="annulla">Annulla</button>
+      <button type="submit" class="pericolo" id="conferma-si">Conferma</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="messaggio" class="messaggio" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
